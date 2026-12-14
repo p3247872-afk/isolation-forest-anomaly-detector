@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Isolation Forest Anomaly Detection System</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0f766e;
+      --accent-hover: #0d5e58;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .mono {
+      font-family: "JetBrains Mono", monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(1.25rem, 2.5vw, 1.75rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .panel + .panel { margin-top: 16px; }
+    .panel-title {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+    .instructions {
+      font-size: 0.875rem;
+      color: var(--muted);
+      padding-left: 18px;
+      margin: 0;
+    }
+    .instructions li { margin-bottom: 6px; }
+    .label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .sample-buttons {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 42px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { background: #f1f5f9; }
+    .btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      width: 100%;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .control-group { margin-top: 16px; }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    select, input[type="file"] {
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      font-family: inherit;
+      font-size: 0.875rem;
+    }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 720px) {
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .stat-value {
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+    .stat-value.danger { color: var(--danger); }
+    .axes-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 560px) {
+      .axes-row { grid-template-columns: 1fr; }
+    }
+    #scatterPlot { width: 100%; height: 430px; }
+    #histPlot { width: 100%; height: 240px; }
+    .error-banner {
+      display: none;
+      margin-bottom: 14px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid #fecaca;
+      background: var(--danger-soft);
+      color: #991b1b;
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.78rem;
+    }
+    .status-anomaly {
+      color: var(--danger);
+      font-weight: 600;
+    }
+    .help-text {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Interactive Isolation Forest Anomaly Detection</h1>
+        <p class="subtitle">
+          Upload any numeric CSV or load a built-in dataset, tune parameters live, and inspect outlier scores with Plotly.js.
+        </p>
+      </div>
+      <button id="exportBtn" class="btn" type="button">Download Scored CSV</button>
+    </header>
+
+    <div id="errorBanner" class="error-banner" role="alert"></div>
+
+    <div class="grid">
+      <aside>
+        <section class="panel">
+          <h2 class="panel-title">1. Quick Instructions</h2>
+          <ol class="instructions">
+            <li>Choose an example dataset below or upload your own CSV (at least 2 numeric columns and 10 rows).</li>
+            <li>Adjust <strong>Contamination</strong> (expected outlier proportion) and <strong>Estimators</strong> (tree count).</li>
+            <li>Results refresh automatically without reloading the page. Switch X/Y axes to inspect different feature pairs.</li>
+          </ol>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel-title">2. Dataset Source</h2>
+          <div class="sample-buttons" id="sampleButtons">
+            <button class="btn active" type="button" data-sample="fraud">Fraud Detection (200 rows)</button>
+            <button class="btn" type="button" data-sample="network">Network Security (200 rows)</button>
+            <button class="btn" type="button" data-sample="sensor">Sensor Quality Control (200 rows)</button>
+          </div>
+
+          <div class="control-group">
+            <div class="label-row">
+              <label for="csvFileInput">Or Upload Custom CSV</label>
+            </div>
+            <input id="csvFileInput" type="file" accept=".csv,text/csv" />
+            <p class="help-text" id="activeSourceLabel">Active source: sample_fraud_transactions.csv</p>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel-title">3. Model Hyperparameters</h2>
+
+          <div class="control-group">
+            <div class="label-row">
+              <label for="contaminationSlider">Contamination</label>
+              <span class="mono" id="contaminationValue">0.05</span>
+            </div>
+            <input id="contaminationSlider" type="range" min="0.01" max="0.30" step="0.01" value="0.05" />
+            <label class="checkbox-row">
+              <input id="autoContamination" type="checkbox" />
+              Use automatic threshold (contamination="auto")
+            </label>
+            <p class="help-text">Controls the expected fraction of outliers in the dataset.</p>
+          </div>
+
+          <div class="control-group">
+            <div class="label-row">
+              <label for="estimatorsSlider">Number of Estimators (Trees)</label>
+              <span class="mono" id="estimatorsValue">100</span>
+            </div>
+            <input id="estimatorsSlider" type="range" min="10" max="300" step="10" value="100" />
+            <p class="help-text">More trees stabilize anomaly scores at slightly higher compute cost.</p>
+          </div>
+
+          <div class="control-group">
+            <button id="rerunBtn" class="btn btn-primary" type="button">Run Isolation Forest</button>
+          </div>
+        </section>
+      </aside>
+
+      <main>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-label">Total Data Points</div>
+            <div class="stat-value mono" id="statTotal">-</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Anomalies Detected</div>
+            <div class="stat-value mono danger" id="statAnomalies">-</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Anomaly Rate</div>
+            <div class="stat-value mono" id="statRate">-</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Min Decision Score</div>
+            <div class="stat-value mono" id="statMinScore">-</div>
+          </div>
+        </div>
+
+        <section class="panel">
+          <div class="axes-row">
+            <div>
+              <div class="label-row"><label for="xAxisSelect">X-Axis Feature</label></div>
+              <select id="xAxisSelect"></select>
+            </div>
+            <div>
+              <div class="label-row"><label for="yAxisSelect">Y-Axis Feature</label></div>
+              <select id="yAxisSelect"></select>
+            </div>
+          </div>
+          <div id="scatterPlot"></div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel-title">Decision Score Distribution</h2>
+          <p class="help-text" style="margin-top: -6px; margin-bottom: 8px;">
+            Negative decision scores (&lt; 0) are classified as anomalies by scikit-learn IsolationForest.
+          </p>
+          <div id="histPlot"></div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel-title">Top Flagged Anomalies (Lowest Decision Scores)</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr id="anomalyTableHead"></tr>
+              </thead>
+              <tbody id="anomalyTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      mode: "sample",
+      sampleKey: "fraud",
+      uploadedFile: null,
+      latestResult: null,
+      debounceTimer: null,
+    };
+
+    const errorBanner = document.getElementById("errorBanner");
+    const contaminationSlider = document.getElementById("contaminationSlider");
+    const contaminationValue = document.getElementById("contaminationValue");
+    const autoContamination = document.getElementById("autoContamination");
+    const estimatorsSlider = document.getElementById("estimatorsSlider");
+    const estimatorsValue = document.getElementById("estimatorsValue");
+    const xAxisSelect = document.getElementById("xAxisSelect");
+    const yAxisSelect = document.getElementById("yAxisSelect");
+    const activeSourceLabel = document.getElementById("activeSourceLabel");
+    const csvFileInput = document.getElementById("csvFileInput");
+
+    function showError(message) {
+      errorBanner.textContent = message;
+      errorBanner.style.display = "block";
+    }
+
+    function clearError() {
+      errorBanner.style.display = "none";
+      errorBanner.textContent = "";
+    }
+
+    function buildRequestFormData() {
+      const formData = new FormData();
+      if (state.mode === "upload" && state.uploadedFile) {
+        formData.append("file", state.uploadedFile);
+      } else {
+        formData.append("dataset", state.sampleKey);
+      }
+      const contam = autoContamination.checked ? "auto" : contaminationSlider.value;
+      formData.append("contamination", contam);
+      formData.append("n_estimators", estimatorsSlider.value);
+      return formData;
+    }
+
+    async function runDetection() {
+      clearError();
+      try {
+        const response = await fetch("/api/detect", {
+          method: "POST",
+          body: buildRequestFormData(),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          showError(data.error || "Failed to process dataset.");
+          return;
+        }
+        state.latestResult = data;
+        populateAxes(data.feature_columns, data.default_axes);
+        renderStats(data.summary);
+        renderPlots(data);
+        renderAnomalyTable(data);
+      } catch (err) {
+        showError("Network error while communicating with Flask API: " + err.message);
+      }
+    }
+
+    function scheduleDetection() {
+      clearTimeout(state.debounceTimer);
+      state.debounceTimer = setTimeout(runDetection, 180);
+    }
+
+    function populateAxes(features, defaultAxes) {
+      const prevX = xAxisSelect.value;
+      const prevY = yAxisSelect.value;
+      xAxisSelect.innerHTML = "";
+      yAxisSelect.innerHTML = "";
+      features.forEach((feat) => {
+        const optX = document.createElement("option");
+        optX.value = feat;
+        optX.textContent = feat;
+        xAxisSelect.appendChild(optX);
+
+        const optY = document.createElement("option");
+        optY.value = feat;
+        optY.textContent = feat;
+        yAxisSelect.appendChild(optY);
+      });
+
+      xAxisSelect.value = features.includes(prevX) ? prevX : defaultAxes.x;
+      yAxisSelect.value = features.includes(prevY) ? prevY : defaultAxes.y;
+    }
+
+    function renderStats(summary) {
+      document.getElementById("statTotal").textContent = summary.total_points;
+      document.getElementById("statAnomalies").textContent = summary.anomaly_count;
+      document.getElementById("statRate").textContent = summary.anomaly_rate_pct + "%";
+      document.getElementById("statMinScore").textContent = summary.min_decision_score.toFixed(4);
+    }
+
+    function renderPlots(data) {
+      const xCol = xAxisSelect.value;
+      const yCol = yAxisSelect.value;
+      const normalPts = data.points.filter((p) => !p.is_anomaly);
+      const anomalyPts = data.points.filter((p) => p.is_anomaly);
+
+      const makeHover = (pt) =>
+        `Row #${pt.row_index}<br>${xCol}: ${pt[xCol]}<br>${yCol}: ${pt[yCol]}<br>` +
+        `Decision Score: ${pt.decision_score}<br>Severity: ${pt.severity_score}`;
+
+      const normalTrace = {
+        x: normalPts.map((p) => p[xCol]),
+        y: normalPts.map((p) => p[yCol]),
+        text: normalPts.map(makeHover),
+        hoverinfo: "text",
+        mode: "markers",
+        type: "scatter",
+        name: "Normal (" + normalPts.length + ")",
+        marker: {
+          color: "#0f766e",
+          size: 8,
+          opacity: 0.72,
+        },
+      };
+
+      const anomalyTrace = {
+        x: anomalyPts.map((p) => p[xCol]),
+        y: anomalyPts.map((p) => p[yCol]),
+        text: anomalyPts.map(makeHover),
+        hoverinfo: "text",
+        mode: "markers",
+        type: "scatter",
+        name: "Anomaly (" + anomalyPts.length + ")",
+        marker: {
+          color: "#dc2626",
+          size: 11,
+          symbol: "diamond",
+          line: { color: "#7f1d1d", width: 1.2 },
+        },
+      };
+
+      Plotly.newPlot(
+        "scatterPlot",
+        [normalTrace, anomalyTrace],
+        {
+          margin: { t: 24, r: 16, b: 48, l: 58 },
+          xaxis: { title: xCol, gridcolor: "#e2e8f0" },
+          yaxis: { title: yCol, gridcolor: "#e2e8f0" },
+          legend: { orientation: "h", y: 1.1 },
+          paper_bgcolor: "#ffffff",
+          plot_bgcolor: "#ffffff",
+          hovermode: "closest",
+        },
+        { responsive: true, displayModeBar: true }
+      );
+
+      Plotly.newPlot(
+        "histPlot",
+        [
+          {
+            x: normalPts.map((p) => p.decision_score),
+            type: "histogram",
+            name: "Normal",
+            marker: { color: "#0f766e", opacity: 0.75 },
+            nbinsx: 24,
+          },
+          {
+            x: anomalyPts.map((p) => p.decision_score),
+            type: "histogram",
+            name: "Anomaly",
+            marker: { color: "#dc2626", opacity: 0.85 },
+            nbinsx: 16,
+          },
+        ],
+        {
+          barmode: "overlay",
+          margin: { t: 16, r: 16, b: 42, l: 48 },
+          xaxis: { title: "Decision Score (values < 0 are flagged as anomalies)", gridcolor: "#e2e8f0" },
+          yaxis: { title: "Count", gridcolor: "#e2e8f0" },
+          shapes: [
+            {
+              type: "line",
+              x0: 0,
+              x1: 0,
+              y0: 0,
+              y1: 1,
+              yref: "paper",
+              line: { color: "#0f172a", width: 2, dash: "dash" },
+            },
+          ],
+          paper_bgcolor: "#ffffff",
+          plot_bgcolor: "#ffffff",
+        },
+        { responsive: true }
+      );
+    }
+
+    function renderAnomalyTable(data) {
+      const head = document.getElementById("anomalyTableHead");
+      const body = document.getElementById("anomalyTableBody");
+      const displayFeatures = data.feature_columns.slice(0, 4);
+
+      head.innerHTML = "";
+      ["Row", "Status", "Decision Score", "Severity", ...displayFeatures].forEach((col) => {
+        const th = document.createElement("th");
+        th.textContent = col;
+        head.appendChild(th);
+      });
+
+      body.innerHTML = "";
+      if (!data.top_anomalies.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 4 + displayFeatures.length;
+        td.textContent = "No anomalies flagged at current contamination setting.";
+        tr.appendChild(td);
+        body.appendChild(tr);
+        return;
+      }
+
+      data.top_anomalies.forEach((row) => {
+        const tr = document.createElement("tr");
+        const cells = [
+          "#" + row.row_index,
+          row.status,
+          row.decision_score.toFixed(4),
+          row.severity_score.toFixed(2),
+          ...displayFeatures.map((f) => row[f]),
+        ];
+        cells.forEach((val, idx) => {
+          const td = document.createElement("td");
+          td.textContent = String(val);
+          if (idx === 1) td.className = "status-anomaly";
+          if (idx === 0 || idx >= 2) td.classList.add("mono");
+          tr.appendChild(td);
+        });
+        body.appendChild(tr);
+      });
+    }
+
+    document.querySelectorAll("[data-sample]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-sample]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.mode = "sample";
+        state.sampleKey = btn.dataset.sample;
+        csvFileInput.value = "";
+        state.uploadedFile = null;
+        activeSourceLabel.textContent = "Active source: sample_" + state.sampleKey + " dataset";
+        xAxisSelect.innerHTML = "";
+        yAxisSelect.innerHTML = "";
+        runDetection();
+      });
+    });
+
+    csvFileInput.addEventListener("change", (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+      document.querySelectorAll("[data-sample]").forEach((b) => b.classList.remove("active"));
+      state.mode = "upload";
+      state.uploadedFile = file;
+      activeSourceLabel.textContent = "Active source: " + file.name;
+      xAxisSelect.innerHTML = "";
+      yAxisSelect.innerHTML = "";
+      runDetection();
+    });
+
+    contaminationSlider.addEventListener("input", () => {
+      contaminationValue.textContent = Number(contaminationSlider.value).toFixed(2);
+      scheduleDetection();
+    });
+
+    autoContamination.addEventListener("change", () => {
+      contaminationSlider.disabled = autoContamination.checked;
+      contaminationValue.textContent = autoContamination.checked
+        ? "auto"
+        : Number(contaminationSlider.value).toFixed(2);
+      runDetection();
+    });
+
+    estimatorsSlider.addEventListener("input", () => {
+      estimatorsValue.textContent = estimatorsSlider.value;
+      scheduleDetection();
+    });
+
+    xAxisSelect.addEventListener("change", () => {
+      if (state.latestResult) renderPlots(state.latestResult);
+    });
+    yAxisSelect.addEventListener("change", () => {
+      if (state.latestResult) renderPlots(state.latestResult);
+    });
+
+    document.getElementById("rerunBtn").addEventListener("click", runDetection);
+
+    document.getElementById("exportBtn").addEventListener("click", async () => {
+      clearError();
+      const response = await fetch("/api/export", {
+        method: "POST",
+        body: buildRequestFormData(),
+      });
+      if (!response.ok) {
+        showError("Could not export results.");
+        return;
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "anomaly_detection_results.csv";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    runDetection();
+  </script>
+</body>
+</html>

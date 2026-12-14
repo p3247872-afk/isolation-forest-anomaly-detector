@@ -1,0 +1,46 @@
+ISOLATION FOREST EVALUATION & TEST REPORT
+============================================================
+
+1. Benchmark Performance Across Sample Datasets (n_estimators=100)
+------------------------------------------------------------
+Credit Card Fraud Transactions (sample_fraud_transactions.csv): flagged=10/10 true, precision=1.000, recall=1.000, F1=1.000
+Network Intrusion Telemetry (sample_network_traffic.csv): flagged=12/12 true, precision=1.000, recall=1.000, F1=1.000
+Industrial Turbine Sensor Logs (sample_sensor_quality.csv): flagged=8/8 true, precision=1.000, recall=1.000, F1=1.000
+
+2. Contamination & Estimator Sensitivity (Fraud Dataset)
+------------------------------------------------------------
+contamination=0.02  | flagged=4   | precision=1.000 | recall=0.400 | F1=0.571
+contamination=0.05  | flagged=10  | precision=1.000 | recall=1.000 | F1=1.000
+contamination=0.1   | flagged=20  | precision=0.500 | recall=1.000 | F1=0.667
+contamination=auto  | flagged=30  | precision=0.333 | recall=1.000 | F1=0.500
+
+n_estimators=10  | mean_decision_score=0.14871 | F1=1.000
+n_estimators=50  | mean_decision_score=0.17265 | F1=0.900
+n_estimators=100 | mean_decision_score=0.15727 | F1=1.000
+n_estimators=200 | mean_decision_score=0.16146 | F1=1.000
+n_estimators=300 | mean_decision_score=0.16065 | F1=1.000
+
+3. Honest Technique Check: Does StandardScaler Help Isolation Forest?
+------------------------------------------------------------
+fraud   | F1 without scaling=1.000 | F1 with StandardScaler=1.000
+network | F1 without scaling=1.000 | F1 with StandardScaler=1.000
+sensor  | F1 without scaling=1.000 | F1 with StandardScaler=1.000
+Finding: StandardScaler produced identical F1 scores because Isolation Forest partitions features one axis at a time using random cut thresholds, which is invariant to monotonic linear rescaling. Kept raw units for interpretability.
+
+4. Automated Unit & Flask Integration Test Output (unittest)
+------------------------------------------------------------
+test_load_csv_imputes_partial_missing_values (test_app.TestDetectorModule.test_load_csv_imputes_partial_missing_values) ... ok
+test_load_csv_rejects_empty_and_insufficient_columns (test_app.TestDetectorModule.test_load_csv_rejects_empty_and_insufficient_columns) ... ok
+test_run_isolation_forest_outputs_expected_structure (test_app.TestDetectorModule.test_run_isolation_forest_outputs_expected_structure) ... ok
+test_validate_parameters_rejects_invalid_bounds (test_app.TestDetectorModule.test_validate_parameters_rejects_invalid_bounds) ... ok
+test_validate_parameters_valid_inputs (test_app.TestDetectorModule.test_validate_parameters_valid_inputs) ... ok
+test_detect_rejects_bad_requests (test_app.TestFlaskEndpoints.test_detect_rejects_bad_requests) ... ok
+test_detect_with_csv_upload_and_export (test_app.TestFlaskEndpoints.test_detect_with_csv_upload_and_export) ... ok
+test_detect_with_sample_and_dynamic_parameters (test_app.TestFlaskEndpoints.test_detect_with_sample_and_dynamic_parameters) ... ok
+test_examples_and_sample_download (test_app.TestFlaskEndpoints.test_examples_and_sample_download) ... ok
+test_index_and_health_endpoints (test_app.TestFlaskEndpoints.test_index_and_health_endpoints) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 1.141s
+
+OK
